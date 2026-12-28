@@ -1,6 +1,6 @@
 # Contributing
 
-The goal is a small, predictable smoke test that runs locally with Python 3.10+ and no required cloud accounts. YAML configuration uses PyYAML.
+HTTP Release Gate is a lightweight, predictable release validation tool that runs locally with Python 3.10+ and no required cloud accounts. YAML configuration uses PyYAML. Read the [Road to v2.0](ROADMAP.md) for engineering priorities and the [performance engineering approach](docs/performance.md) for benchmark contributions.
 
 1. Check open issues and pull requests. For a large change, discuss the use case before coding.
 2. Fork the repository and create a short branch based on main.
