@@ -8,6 +8,8 @@
 
 [View the comparison](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/latency.png) · [Watch the original CI walkthrough](https://github.com/ppsudipta/HTTP-Release-Gate/releases/download/v0.7.0/latency.gif)
 
+[FAQ and k6 comparison](#faq) · [Support](SUPPORT.md)
+
 ## GitHub Actions
 
 Start your API on the same Linux runner with Python 3.10+ and Bash. A port and one route are enough.
@@ -21,7 +23,7 @@ Start your API on the same Linux runner with Python 3.10+ and Bash. A port and o
 
 By default, at least 19 of 20 requests must return HTTP 200 with a complete, bounded response. Add `require-key: products` to catch an HTML login page and `max-p95-ms: '250'` to catch the slowdown shown above. A block fails the step. Make deployment depend on success.
 
-Set `enforce: 'false'` to try a policy in warning mode. A failed check reports **WOULD BLOCK** and keeps `decision=block`. Invalid settings still fail the step.
+Set `enforce: 'false'` to try a policy in warning mode. A failed check reports **WOULD BLOCK** and keeps `decision=block`. Invalid settings still fail the step. For a temporary trial in a job that cannot deploy, see [step-level `continue-on-error`](docs/usage.md#trial-with-github-actions-continue-on-error).
 
 **[Copy a complete workflow](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/examples/github-actions.yml)** into `.github/workflows/api-check.yml`. It starts a sample JSON service and checks it. Run it from Actions or open a pull request.
 
@@ -92,7 +94,25 @@ For a standalone download, get [release-check.pyz](https://github.com/ppsudipta/
 - [Run the Docker Compose example](https://github.com/ppsudipta/HTTP-Release-Gate/tree/main/examples/compose) · [Docker Hub image](https://hub.docker.com/r/ppsudipta/http-release-gate)
 - [Check concurrent requests, p99 and error budgets](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/docs/usage.md#bounded-concurrency-and-error-budgets)
 
-The gate samples a local service. Your pipeline handles deployment and rollback. Use a separate load test for capacity planning.
+## FAQ
+
+### What does HTTP Release Gate do?
+
+It sends a small set of HTTP requests to a local service and returns `pass` or `block` against your rules. For example, a checkout API can return HTTP 200 with a login page. Requiring an `order_id` JSON field catches that mistake.
+
+### When should I use it?
+
+Run it in CI after starting your application and before deploying it. Use it to catch changes in response data, error rate or latency. Start in [report-only mode](docs/usage.md#report-only-mode) while you tune the limits.
+
+### What are its limits?
+
+It targets `127.0.0.1` and samples up to 100 requests per check. Concurrency is limited to eight workers on a single GET route. A passing sample cannot establish production capacity. Your pipeline handles deployment and rollback.
+
+### How is it different from k6?
+
+Both tools can fail CI on a latency threshold. Use HTTP Release Gate for a focused question like “Does this build return the expected JSON within our p95 limit?” Use [k6 scenarios](https://grafana.com/docs/k6/latest/using-k6/scenarios/) and [thresholds](https://grafana.com/docs/k6/latest/using-k6/thresholds/) to ask “Does it still meet that limit as traffic increases?” You can run the gate on each pull request and k6 before a major release.
+
+[Get help or report a problem](SUPPORT.md)
 
 ## Project direction
 
