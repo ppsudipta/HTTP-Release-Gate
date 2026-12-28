@@ -94,6 +94,10 @@ For a standalone download, get [release-check.pyz](https://github.com/ppsudipta/
 
 The gate samples a local service. Your pipeline handles deployment and rollback. Use a separate load test for capacity planning.
 
+## Project direction
+
+Our goal is to make release validation fast, secure, predictable and easy to integrate into CI/CD, with measurable performance and minimal operational overhead. Explore the [Road to v2.0](ROADMAP.md) and [performance engineering principles](docs/performance.md). Feedback and focused contributions are welcome.
+
 ## Contribute
 
 [Pick a first issue](https://github.com/ppsudipta/HTTP-Release-Gate/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) or [help with an integration](https://github.com/ppsudipta/HTTP-Release-Gate/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22). Comment on the issue before starting. The [contributing guide](https://github.com/ppsudipta/HTTP-Release-Gate/blob/main/CONTRIBUTING.md) shows how to run the tests locally.
