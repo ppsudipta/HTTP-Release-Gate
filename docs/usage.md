@@ -153,6 +153,30 @@ If every request returns `{"products":[]}`, the step succeeds with a warning. Th
 
 Advisory mode also works with YAML suites and comparisons. JSON keeps the original decision and adds `"enforced": false`. JUnit failures and Prometheus measurements still reflect the check. A separate JUnit consumer may fail its own step. Invalid configuration and report write errors still exit 2. A readiness failure is a block, so it warns in advisory mode. Keep enforcement enabled on a deployment gate that relies on the step's exit code.
 
+### Trial with GitHub Actions continue-on-error
+
+Prefer `enforce: 'false'` for policy tuning. Use step-level `continue-on-error: true` only in a trial job that cannot deploy, when you want to observe the normal enforcing step without stopping the job. GitHub also tolerates other step failures here, including invalid settings.
+
+After starting the sample API on the runner, add these steps under `jobs.<job_id>.steps`:
+
+```yaml
+- name: Trial the products gate
+  id: trial
+  continue-on-error: true
+  uses: ppsudipta/HTTP-Release-Gate@v1.0.0
+  with:
+    port: '8001'
+    route: '/products.json'
+    require-key: products
+    max-p95-ms: '250'
+
+- name: Inspect the original result
+  if: ${{ !cancelled() }}
+  run: echo "Gate outcome = ${{ steps.trial.outcome }}"
+```
+
+A failed step can have `outcome=failure` and `conclusion=success` after GitHub applies [continue-on-error](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#steps-context). Check the job summary and logs to distinguish a blocked check from a setup error. For a required gate, remove `continue-on-error`, leave enforcement on and make deployment depend on the check job succeeding.
+
 ## Compare your builds
 
 Start a known-good build on port 8000 and a candidate on port 8001. Use the same safe, repeatable read-only routes on each. Here the products endpoint should return an object such as `{"products":[]}`.
