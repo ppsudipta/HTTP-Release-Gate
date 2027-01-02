@@ -86,6 +86,22 @@ def _resolve_pointer(data: object, tokens: tuple[str, ...]) -> object:
     return data
 
 
+def _match_header(values: list[str], actual: object) -> str | None:
+    """Compare one response field with a resolved JSON string without exposing either value."""
+    if not values:
+        return "missing_header"
+    if len(values) != 1:
+        return "duplicate_header"
+    value = values[0].strip(" \t")
+    if not value:
+        return "missing_header"
+    if len(value) > 8192 or not value.isascii() or not value.isprintable():
+        return "invalid_header"
+    if not isinstance(actual, str):
+        return "type_mismatch"
+    return None if actual == value else "value_mismatch"
+
+
 def _make_connection(port: int, request: Request) -> HTTPConnection:
     timeout = request.timeout_ms / 1000
     if request.deadline_ms is not None or request.phase_timings:
@@ -167,6 +183,10 @@ def probe(port: int, endpoint: str, required_key: str | None = None, *,
                           else _resolve_pointer(data, request.pointer or ()))
                 if actual is _MISSING:
                     return "missing_key"
+                if request.match_header is not None:
+                    mismatch = _match_header(response.headers.get_all(request.match_header, []), actual)
+                    if mismatch:
+                        return mismatch
                 if request.expected_type is not None and not matches_field_type(actual, request.expected_type):
                     return "type_mismatch"
                 if request.expected:
@@ -680,6 +700,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--require-key", help="require a top-level or dot-path JSON key on work responses")
     parser.add_argument("--json-pointer", metavar="POINTER",
                         help="require an RFC 6901 path such as /items/0/state on one --route")
+    parser.add_argument("--match-header", action="append", metavar="NAME",
+                        help="require one response header to equal the string at --json-pointer")
     parser.add_argument("--min-items", type=int, help="require the --require-key JSON array to have at least N items")
     parser.add_argument("--max-items", type=int, help="require the --require-key JSON array to have at most N items")
     parser.add_argument("--save-shape", metavar="FILE", help="save JSON response field names and types (no values)")

@@ -12,6 +12,8 @@ _HINTS = {
     "invalid_json": "Invalid JSON. Check for a login page or proxy error.",
     "content_type_mismatch": "Unexpected or missing Content-Type. Check response serialization.",
     "missing_header": "Required response header missing. Check application and proxy configuration.",
+    "duplicate_header": "Multiple copies of the response header. Check application and proxy configuration.",
+    "invalid_header": "Expected a printable ASCII response header value of at most 8192 bytes.",
     "missing_key": "Required JSON key missing. Check the response structure and key path.",
     "type_mismatch": "A JSON field has the wrong type. Check the API contract.",
     "value_mismatch": "Unexpected JSON value or type. Check the API contract and test data.",

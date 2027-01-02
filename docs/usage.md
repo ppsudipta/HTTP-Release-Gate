@@ -122,6 +122,7 @@ The CLI and [GitHub Action](../action.yml) target 127.0.0.1 only. For the inputs
 | `ready`, `work` | `/ready`, `/work` | Without `route`, check readiness once before sampling a different path. |
 | `require-key` | Off | Require this top-level or dot-separated nested key in a JSON object. |
 | `json-pointer` | Off | CLI only, with `route`. Require this [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901) path, which can go through arrays. |
+| `match-header` | Off | CLI only, with `json-pointer`. Compare one response header with the selected JSON string. |
 | `expect-type` | Off | Require the selected field to have the given JSON type, regardless of its value. |
 | `min-items`, `max-items` | Off | Require the `require-key` JSON array to have at least / at most N items (whole numbers, 0 or more). |
 | `expect-content-type` | Off | Match the media type case-insensitively, ignoring parameters such as charset. |
@@ -539,7 +540,7 @@ To check a value inside an array, use a JSON Pointer with a single `--route` ins
 http-release-gate --port 8001 --route /products --json-pointer /items/0/state --expect-json '"ready"'
 ```
 
-For a local fixture returning `{"items":[{"state":"stale"}]}`, this blocks with `value_mismatch`. A path that does not exist, such as an index past the end, is `missing_key`. A present null is a value and matches `--expect-json null`. Write `~1` for a slash and `~0` for a tilde inside a name. Without `--expect-json` the path only has to exist. Neither the pointer nor the value appears in reports.
+For a local fixture returning `{"items":[{"state":"stale"}]}`, this blocks with `value_mismatch`. A path that does not exist, such as an index past the end, is `missing_key`. A present null is a value and matches `--expect-json null`. Write `~1` for a slash and `~0` for a tilde inside a name. On its own, `--json-pointer` only requires the path to exist. Neither the pointer nor the value appears in reports.
 
 When a value changes between requests, check its type instead of its exact value:
 
@@ -563,6 +564,33 @@ http-release-gate --port 8001 --route /api/products --require-key products \
 ```
 
 Both bounds are optional and inclusive. Use whole numbers of 0 or more. In a YAML policy use the `min-items` and `max-items` keys on an endpoint with `require-key`. Avoid combining bounds with the scalar assertion `expect-json`. An array outside the bounds fails with `items_out_of_range`. Other types fail with `not_an_array`. For out-of-range requests the report includes the configured bounds and the smallest and largest failed lengths. Array contents stay out of reports.
+
+### Compare a response header with a JSON string
+
+To catch a proxy serving an outdated version header, compare the two values on **each response**.
+For a body of `{"version":"v2"}`, `X-Release: v2` passes and `X-Release: v1` blocks with `value_mismatch`.
+
+```sh
+python3 -m http_release_gate --port 8001 --route /version --samples 1 \
+  --json-pointer /version --match-header X-Release
+```
+
+Use one `--match-header` with a GET or POST route. The header name is a case-insensitive HTTP token
+of up to 128 characters. The pointer can be empty for a root string or up to 1024 characters long.
+The existing 64 KiB JSON body limit applies. Invalid options exit 2 before sending a request.
+
+- A missing path gives `missing_key`. A non-string, including null, gives `type_mismatch`.
+- An absent or blank header gives `missing_header`. Repeated field lines give `duplicate_header`, even if identical.
+- After removing surrounding spaces and tabs, the header must contain at most 8192 printable ASCII bytes
+  or the outcome is `invalid_header`. Compare it exactly, including case and any commas, with the untrimmed
+  JSON string. An additional `--expect-json` must also match.
+
+Reports omit the header name, pointer and both values. To reproduce the passing and stale pairs
+from a checkout, run the disposable loopback fixture with escaped pointer segments and one sample per case.
+
+```sh
+python3 -m unittest discover -s tests -p test_json_pointer.py -k match_header_against_pointer -v
+```
 
 ### Response shape drift
 

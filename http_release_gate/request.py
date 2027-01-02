@@ -31,6 +31,7 @@ class Request:
     expected_type: str | None = None
     pointer: tuple[str, ...] | None = field(default=None, repr=False)
     phase_timings: bool = False
+    match_header: str | None = field(default=None, repr=False)
 
 
 _TOKEN = r"[A-Za-z0-9!#$%&'*+.^_`|~-]+"
@@ -161,6 +162,15 @@ def reject_constant(_):
 
 
 def request_options(args):
+    match_header = None
+    if args.match_header is not None:
+        if len(args.match_header) != 1:
+            raise ValueError("use --match-header only once")
+        match_header = args.match_header[0]
+        if len(match_header) > 128 or not re.fullmatch(_TOKEN, match_header):
+            raise ValueError("--match-header needs an HTTP header name of at most 128 characters")
+        if args.json_pointer is None or len(args.json_pointer) > 1024:
+            raise ValueError("--match-header requires --json-pointer of at most 1024 characters")
     header_envs = getattr(args, "header_env", None) or ()
     if args.port is None and (args.route or args.auth_env is not None or args.https or
                               args.ca_file is not None or args.method != "GET" or
@@ -203,4 +213,5 @@ def request_options(args):
         headers=headers,
         body=body,
         method=args.method,
+        match_header=match_header,
     )
